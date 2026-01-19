@@ -8,7 +8,7 @@ from app.agents import (
     validator_agent
 )
 from app.utils import safe_agent_call
-from app.db import store_ticket, fetch_decisions
+from app.db import store_ticket,  fetch_recent_tickets
 
 app = FastAPI()
 
@@ -78,15 +78,29 @@ def triage(ticket: TicketInput):
 
 @app.get("/stats")
 def stats():
-    rows = fetch_decisions()
+    rows = fetch_recent_tickets()
     total = len(rows)
 
     if total == 0:
         return {}
 
+    # Count decisions for rates
+    escalation_count = sum(1 for r in rows if r["decision"] == "escalate")
+    auto_reply_count = sum(1 for r in rows if r["decision"] == "auto_reply")
+
+    # Count categories for spike detection
+    category_counts = {}
+    for r in rows:
+        cat = r["category"]
+        category_counts[cat] = category_counts.get(cat, 0) + 1
+
+    # Detect spikes: categories with >50% of tickets (more than 10 in 20)
+    spikes = [cat for cat, count in category_counts.items() if count > 10]
+
     return {
         "avg_latency_ms": None,
         "tickets_processed": total,
-        "escalation_rate": round(sum(1 for r in rows if r["decision"] == "escalate") / total, 2),
-        "auto_reply_rate": round(sum(1 for r in rows if r["decision"] == "auto_reply") / total, 2)
+        "escalation_rate": round(escalation_count / total, 2),
+        "auto_reply_rate": round(auto_reply_count / total, 2),
+        "spikes": spikes
     }

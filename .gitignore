@@ -15,3 +15,4 @@ venv/
 # IDEs
 .vscode/
 .idea/
+test_llm.py

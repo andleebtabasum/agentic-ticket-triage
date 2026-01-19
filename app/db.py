@@ -43,5 +43,7 @@ def store_ticket(ticket_id, category, decision, confidence):
         pass
 
 
-def fetch_decisions():
-    return db.execute("SELECT decision FROM tickets").fetchall()
+
+
+def fetch_recent_tickets():
+    return db.execute("SELECT * FROM tickets ORDER BY created_at DESC LIMIT 20").fetchall()
